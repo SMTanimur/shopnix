@@ -1,27 +1,16 @@
-# Rule 07: Database & Data Modeling Standards
+# 07 - Strict MongoDB `snake_case` & Dedicated DB-Per-Tenant Rules
 
-1. **MongoDB Field Naming Conventions:**
-   - Field names must strictly use lowercase `snake_case` (e.g., `first_name`, `organization_id`, `regular_price`, `stock_quantity`, `created_at`).
-   - Do NOT mix `camelCase` with `snake_case` in MongoDB documents.
-
-2. **Tenant Isolation Enforcement:**
-   - Every multi-tenant collection (`products`, `orders`, `inventory_movements`, `customers`, `courier_configurations`) must include `organization_id: { type: Schema.Types.ObjectId, ref: 'organizations', required: true }`.
-   - All queries and updates must include `{ organization_id }`.
-   - Create compound indexes prefixing `organization_id`:
-     ```typescript
-     ProductSchema.index({ organization_id: 1, status: 1 });
-     ProductSchema.index({ organization_id: 1, sku: 1 }, { unique: true });
-     ```
-
-3. **Soft Deletion Pattern:**
-   - Entities subject to user deletion must use soft deletion via `deleted_at: { type: Date, default: null }`.
-   - Never permanently `deleteOne()` or `deleteMany()` order, customer, or product records.
-   - All standard queries must include `{ deleted_at: null }`.
-
-4. **Transactions for Financial & Inventory Consistency:**
-   - Multi-document operations (e.g., confirming an order and deducting stock movements) must be wrapped in a MongoDB transaction session (`session = await connection.startSession()`).
-   - Ensure rollback on any step failure.
-
-5. **Projections & Pagination:**
-   - Large list queries must project only necessary fields (`.select('name sku regular_price stock_quantity status')`).
-   - Never run unbounded `.find()` queries without `.skip()` and `.limit()` parameters.
+1. **100% Strict Lowercase `snake_case`:**
+   - Every MongoDB database name, collection name, field name, embedded sub-document key, enum value, and index definition MUST be lowercase `snake_case` (e.g., `tenant_id`, `database_name`, `cluster_id`, `max_storage_bytes`, `published_at`, `created_at`, `updated_at`, `deleted_at`).
+   - CamelCase keys in MongoDB schemas are strictly forbidden.
+2. **Dedicated Database Per Tenant:**
+   - Platform control-plane data lives in `platform_main`.
+   - Tenant business data (Ecommerce + Blog + Themes + Media metadata) lives in dedicated `tenant_{short_id}_{slug}` databases routed via `cluster_id`.
+   - Never rely on single-database `tenant_id` filtering as the sole isolation mechanism.
+3. **Connection Pooling & Safety:**
+   - Never call `mongoose.createConnection()` per request or per tenant. Always use `TenantConnectionManager` (`clusterConn.useDb(database_name, { useCache: true })` with LRU cache eviction).
+   - Validate `database_name` against `/^tenant_[a-z0-9]{8,24}_[a-z0-9_]{2,40}$/` before routing.
+   - Never store binary files in MongoDB; store only `media_assets` metadata pointing to AWS S3, Cloudflare R2, or Cloudinary keys scoped to `tenants/{tenant_id}/...`.
+4. **Schema Hygiene:**
+   - Attach `snakeCaseSchemaPlugin` to all schemas (`created_at`, `updated_at`, `deleted_at`, virtual `id`).
+   - Always validate `Types.ObjectId.isValid(id)` before casting to `ObjectId`.

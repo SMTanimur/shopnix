@@ -18,11 +18,11 @@ This tracker is the single source of truth for progress across all 15 implementa
 - [x] Author `docs/CUSTOM_DOMAINS_AND_SEO.md` (Default subdomain, Domain Purchase, BYOD, Hybrid Edge Routing)
 - [x] Author `docs/MEDIA_STORAGE_AND_CDN.md` (AWS S3 / R2 / Cloudinary pluggable adapters + quota guard)
 - [x] Author `docs/SECURITY_AND_ISOLATION_TESTING.md` & `docs/DEVOPS_AND_DEPLOYMENT.md`
-- [ ] Author 6-file Principal-Architect Master Prompt Suite in `docs/prompts/`
-- [ ] Update `.agent/rules/` with Anti-Slop, strict `snake_case`, and 5-Repo Multi-Tenant rules
+- [x] Author 6-file Principal-Architect Master Prompt Suite in `docs/prompts/`
+- [x] Update `.agent/rules/` with Anti-Slop, strict `snake_case`, and 5-Repo Multi-Tenant rules
 
 ## Phase 2 — Monorepo Restructuring & Core Shared Packages
-- [ ] Align `packages/database` (`snakeCaseSchemaPlugin`, Multi-Cluster `TenantConnectionManager`, `MigrationRunner`)
+- [x] Align `packages/database` (`snakeCaseSchemaPlugin`, Multi-Cluster `TenantConnectionManager`, `TenantContextStore` + unit tests)
 - [ ] Align `packages/auth` (JWT/Refresh rotation, Platform & Tenant RBAC, SSO Switcher token helpers)
 - [ ] Align `packages/logger` (Pino structured telemetry with `tenant_id` & PII redaction)
 - [ ] Align `packages/seo` (Domain-aware canonicals, JSON-LD, OpenGraph, Sitemaps)
