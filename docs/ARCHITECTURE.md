@@ -1,218 +1,137 @@
-# Shopnix — System Architecture Specification
+# Shopnix — System Architecture Specification (5-Repository Multi-Tenant SaaS)
 
-## 1. Architectural Overview
+## 1. High-Level Topology
 
-Shopnix is designed as a modular, full-stack multi-tenant SaaS application orchestrated in a Turborepo monorepo powered by Bun. It strictly enforces separation of concerns between presentation, orchestration, domain logic, and persistent storage.
+Shopnix separates the **Central SaaS Control Plane & Backend Engine** (this Turborepo) from the **4 Tenant-Facing Applications** (maintained in 4 separate, Git-ignored Git repositories). Every external application communicates exclusively over versioned HTTPS REST APIs (`/api/v1/*`) using strictly typed contracts generated from OpenAPI.
 
-```
-                              ┌──────────────────────────────────────────────┐
-                              │               CLIENT BROWSER                 │
-                              │ (Desktop, Tablet, Mobile / Responsive PWA)   │
-                              └──────────────────────┬───────────────────────┘
-                                                     │ HTTPS (REST / SSE)
-                                                     ▼
-┌────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│                                          TURBOREPO MONOREPO                                            │
-│                                                                                                        │
-│  ┌──────────────────────────────────────────────────┐  ┌────────────────────────────────────────────┐  │
-│  │                    apps/web                      │  │                  apps/api                  │  │
-│  │               (Next.js 16 App Router)            │  │                (NestJS 12)                 │  │
-│  │                                                  │  │                                            │  │
-│  │  - App Router: (marketing), (auth), (dashboard)  │  │  - AppModule, AuthModule, UserModule       │  │
-│  │  - Components: shared/, data-display/, media/    │  │  - OrgModule, ProductModule, OrderModule   │  │
-│  │  - State: Zustand (client), React Query (server) │  │  - InventoryModule, CustomerModule         │  │
-│  │  - Tailwind CSS 4 + shadcn/ui + Motion           │  │  - CourierModule (Adapters + Sandbox)      │  │
-│  │  - Recharts for visual analytics                 │  │  - AnalyticsModule, UploadModule           │  │
-│  └────────────────────────┬─────────────────────────┘  └─────────────────────┬──────────────────────┘  │
-│                           │                                                  │                         │
-│                           ▼                                                  ▼                         │
-│  ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐  │
-│  │                                          packages/*                                              │  │
-│  │                                                                                                  │  │
-│  │  - @shopnix/types: TypeScript entities, enums, DTO interfaces, query contracts                   │  │
-│  │  - @shopnix/schemas: Universal Zod validation schemas (Auth, Product, Order, Inventory, Courier) │  │
-│  │  - @shopnix/api-client: Strongly typed HTTP client with auth token interceptor & refresh loop    │  │
-│  │  - @shopnix/utils: Date formatters, currency helpers (BDT/৳), slugifiers, string utils           │  │
-│  │  - @shopnix/config: Shared TypeScript configs                                                    │  │
-│  │  - @shopnix/eslint-config: Shared linting standards                                              │  │
-│  └──────────────────────────────────────────────────────────────────────────────────────────────────┘  │
-│                                                                                                        │
-└────────────────────────────────────────────────────┬───────────────────────────────────────────────────┘
-                                                     │
-                                                     ▼
-                                 ┌───────────────────────────────────────┐
-                                 │            INFRASTRUCTURE             │
-                                 │                                       │
-                                 │   ┌───────────────────────────────┐   │
-                                 │   │          MongoDB 8.0          │   │
-                                 │   │  - Multi-tenant Collections   │   │
-                                 │   │  - Compound Indexes           │   │
-                                 │   │  - Transactions               │   │
-                                 │   └───────────────────────────────┘   │
-                                 │   ┌───────────────────────────────┐   │
-                                 │   │          Redis 7.0            │   │
-                                 │   │  - Refresh Token Registry     │   │
-                                 │   │  - Distributed Cache          │   │
-                                 │   │  - Rate Limiting              │   │
-                                 │   └───────────────────────────────┘   │
-                                 └───────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph EdgeLayer["Edge Proxy & Global CDN"]
+        EdgeProxy["Cloudflare Workers / Nginx Reverse Proxy\n• {slug}.shopnix.app (Default Subdomain)\n• Purchased & BYOD Custom Domains\n• Path Routing: brand.com/* -> Ecom | brand.com/blog/* -> Blog"]
+        MediaCDN["Media CDN\n(AWS CloudFront / Cloudinary / Cloudflare R2)"]
+    end
+
+    subgraph ExternalRepos["4 Independent Git Repositories (Ignored in Main .gitignore & turbo.json)"]
+        Repo1["Repo 1: merchant-ecommerce-admin\n(Next.js App Router)"]
+        Repo2["Repo 2: merchant-blog-admin\n(Next.js App Router)"]
+        Repo3["Repo 3: tenant-ecommerce-storefront\n(Next.js SSR + ISR)"]
+        Repo4["Repo 4: tenant-blog-frontend\n(Next.js SSR + ISR)"]
+    end
+
+    subgraph MainRepo["Main Git Repository: shopnix (Turborepo + Bun)"]
+        Web["apps/web (Next.js App Router)\n• Public Marketing, Pricing & Template Marketplace\n• Self-Serve Onboarding & Live Provisioning\n• Main SaaS Control Plane (/admin) + Workspace Switcher"]
+        API["apps/api (NestJS /api/v1)\n• Platform Plane (/platform/*)\n• Merchant Plane (/merchant/ecommerce/* & /merchant/blog/*)\n• Storefront Plane (/storefront/ecommerce/* & /storefront/blog/*)\n• SSO Switcher (/auth/sso/*) & Webhooks (/webhooks/*)"]
+        Pkgs["Shared Packages (packages/*)\nui | types | validators | database | auth\napi-client | logger | seo | config | shared"]
+    end
+
+    subgraph DataInfra["Isolated Data, Cache & Queue Plane"]
+        Redis["Redis 7 + BullMQ\n• Provisioning Queue (23-Step Saga)\n• Domain DNS/SSL & Registrar Queue\n• ISR Cache-Invalidation Queue\n• Rate Limits, Distributed Locks & Tenant Cache"]
+        PlatformDB[("MongoDB: platform_main\n(18 snake_case collections)")]
+        Cluster01[("MongoDB Cluster 01\ntenant_01_acme | tenant_02_blog")]
+        Cluster02[("MongoDB Cluster 02\ntenant_501_brand | ...")]
+    end
+
+    EdgeProxy --> Repo3
+    EdgeProxy --> Repo4
+    Web --> API
+    Repo1 --> API
+    Repo2 --> API
+    Repo3 --> API
+    Repo4 --> API
+    API --> Redis
+    API --> PlatformDB
+    API --> Cluster01
+    API --> Cluster02
+    API -->|"Pre-Signed URLs / Upload Signatures"| MediaCDN
+    API -->|"Signed HMAC POST /api/revalidate"| Repo3
+    API -->|"Signed HMAC POST /api/revalidate"| Repo4
 ```
 
 ---
 
-## 2. Monorepo Organization & Boundary Rules
+## 2. Main Turborepo Structure & Strict Boundaries
 
-### 2.1 Workspace Structure
-- `apps/web`: Next.js 16 frontend application consuming shared packages.
-- `apps/api`: NestJS 12 backend application exposing REST API and OpenAPI specifications.
-- `packages/types`: Pure TypeScript interfaces, types, and enums. Zero runtime dependencies.
-- `packages/schemas`: Zod schemas defining data shape and validation rules. Reused identically between client forms and backend validation pipes.
-- `packages/api-client`: Universal Axios/Fetch client configured with bearer token injection, 401 interceptor with automatic token renewal, and typed endpoint methods.
-- `packages/utils`: Formatting helpers, currency display, calculation helpers, and error normalization.
-- `packages/config`: Centralized `tsconfig.json` base configurations.
-- `packages/eslint-config`: Shared ESLint configurations.
+```text
+shopnix/
+├── apps/
+│   ├── web/                          # Public SaaS Website + Main SaaS Control Plane (/admin)
+│   └── api/                          # Central NestJS Multi-Tenant API & Background Workers
+├── packages/
+│   ├── ui/                           # Anti-slop Radix/shadcn + Tailwind CSS 4 primitives
+│   ├── types/                        # Pure TypeScript domain & API contracts (zero runtime deps)
+│   ├── validators/                   # Strict snake_case Zod schemas (shared by Web & API)
+│   ├── database/                     # Mongoose snake_case plugin, Multi-Cluster TenantConnectionManager, Migrator
+│   ├── auth/                         # JWT/Session verifier, Platform & Tenant RBAC, SSO Switcher tokens
+│   ├── api-client/                   # Versioned typed HTTP SDKs for all 5 applications
+│   ├── logger/                       # Structured Pino logger with tenant_id, request_id & PII redaction
+│   ├── seo/                          # Domain-aware Canonical URLs, JSON-LD, OpenGraph, Sitemap helpers
+│   ├── config/                       # Shared environment validation & constants
+│   └── shared/                       # Pure utilities (money, dates, slugs, error envelopes)
+├── tooling/
+│   ├── eslint/                       # Strict workspace boundary & anti-slop ESLint rules
+│   └── typescript/                   # Strict tsconfig presets (noImplicitAny, exactOptionalPropertyTypes)
+├── external-apps/                    # GIT-IGNORED & EXCLUDED FROM TURBO (Local checkout for Repos 1–4)
+├── docs/                             # Complete SaaS Architecture Bible & Master Prompt Suite
+├── .agent/                           # AI Coding Rules (Anti-Slop, snake_case, Tenant Isolation)
+├── .github/workflows/                # CI/CD: Lint, Typecheck, Unit, Integration, Cross-Tenant Security
+├── TODO.md                           # Live 15-Phase Progress Tracker
+├── turbo.json                        # Scoped strictly to apps/* and packages/*
+└── package.json
+```
 
-### 2.2 Boundary Enforcements
-1. **Frontend-to-Backend Direct Imports Forbidden:** `apps/web` never imports from `apps/api`. All communication flows via HTTP through `@shopnix/api-client`.
-2. **Shared Package Independence:** Packages inside `packages/*` cannot import from `apps/*`.
-3. **Validation Single Source of Truth:** Form validation on the client must use the exact same Zod schema evaluated by NestJS route decorators on the server.
+### Boundary Enforcement Rules
+1. `apps/web` **never** imports from `apps/api`. All communication uses `@shopnix/api-client`.
+2. `packages/*` **never** imports from `apps/*`.
+3. `external-apps/*` is ignored in `.gitignore` and excluded in `turbo.json` inputs so the 4 standalone repositories never pollute the Main SaaS Git history or Turborepo cache.
+4. **Zero Merchant/Storefront Source Code** lives inside `apps/web`. `apps/web` contains strictly the Public SaaS Marketing Website, Onboarding, and the **Main SaaS Platform Control Plane**.
 
 ---
 
-## 3. Backend Architecture (NestJS 12)
+## 3. Platform Owner, Staff & Merchant Workspace Switcher Architecture
 
-### 3.1 Modular Decomposition
-- **Core Modules:**
-  - `ConfigModule`: Validates and parses environment configuration.
-  - `DatabaseModule`: Configures Mongoose connection to MongoDB 8.0 with connection pooling and event listeners.
-  - `AuthModule`: Manages registration, authentication, JWT issuing, bcrypt hashing, and Redis-backed refresh token rotation.
-  - `OrganizationsModule`: Handles tenant profile, settings, currency configuration, and store metadata.
-  - `UsersModule`: Manages user profiles, role assignments, and team member invitations.
-- **Domain Modules:**
-  - `ProductsModule`: Product catalog, variant matrix generation, pricing, categories, and inventory sync.
-  - `OrdersModule`: Order ingestion, state transition machine, customer assignment, invoice generation, and timeline logging.
-  - `InventoryModule`: Stock ledger, manual adjustments, threshold checks, and inventory movement history.
-  - `CustomersModule`: Customer profiles, lifetime value aggregation, and fraud risk tagging.
-  - `CouriersModule`: Provider factory, courier adapters (Steadfast, Pathao, RedX, eCourier), consignment generation, tracking synchronization, and webhook handlers.
-  - `AnalyticsModule`: High-performance aggregation pipelines for dashboard metrics, revenue trends, and operational KPIs.
+Shopnix provides a unified **Cross-App SSO Workspace Switcher** so authorized users move seamlessly across the Control Plane, Ecommerce Admin, and Blog Admin without re-entering credentials:
 
-### 3.2 Tenant Isolation Mechanism
-Every database document belonging to a tenant contains an `organization_id: ObjectId`.
-1. **JWT Payload:** Includes `userId`, `email`, `role`, and `organizationId`.
-2. **Tenant Extraction Guard:** Extracts `organizationId` and binds it to the incoming request context.
-3. **Service Layer Enforcement:** Every service method strictly scopes repository queries using `{ organization_id: req.user.organizationId }`.
-4. **Mongoose Middleware:** Base schema hooks ensure queries prevent accidental cross-tenant queries.
-
-### 3.3 Validation Strategy (Zod Standard Schema in NestJS 12)
-NestJS 12 introduces native Standard Schema validation. A global `ZodValidationPipe` intercepts incoming request payloads, evaluates them against the designated Zod schema from `@shopnix/schemas`, and returns structured validation errors matching our standard error envelope format:
-
-```json
-{
-  "status_code": 400,
-  "error": "Bad Request",
-  "message": "Validation failed",
-  "errors": [
-    {
-      "field": "regular_price",
-      "message": "Regular price must be greater than 0"
-    }
-  ]
-}
-```
+1. **Platform Owner / Platform Staff (`platform_admins`):**
+   - Roles: `platform_owner`, `platform_super_admin`, `platform_support_staff`, `platform_finance_staff`, `platform_template_curator`.
+   - From `/admin` in `apps/web`, Platform Owners and authorized Staff select any tenant and click **Switch to Ecommerce Dashboard** or **Switch to Blog Dashboard**.
+   - `POST /api/v1/platform/tenants/:tenant_id/switch-session` validates RBAC, writes an immutable `audit_logs` record (`action: 'workspace_impersonation_started'`), generates a **single-use, 60-second TTL cryptographic `sso_exchange_code`** stored in Redis (`platform:sso:{code}`), and redirects to `https://ecom-admin.shopnix.app/sso/callback?code=...` or `https://blog-admin.shopnix.app/sso/callback?code=...`.
+   - The target admin exchanges the code via `POST /api/v1/auth/sso/exchange` for a scoped HttpOnly session bannered with *"Viewing as Platform Staff — Return to Control Plane"*.
+2. **Hybrid Merchants (`ecommerce_and_blog`):**
+   - Merchants with both entitlements see a 1-click **Workspace Switcher** in their top navigation (`Ecommerce Admin` ⇄ `Blog Admin` ⇄ `Live Website`), using `POST /api/v1/auth/sso/handoff` verified against `EntitlementsService`.
 
 ---
 
-## 4. Frontend Architecture (Next.js 16 + React 19)
+## 4. Redis Key Namespace & BullMQ Queue Topology
 
-### 4.1 Route Architecture
-Using the Next.js App Router:
-- `app/(marketing)/`: Public landing page, product features, pricing, and contact.
-- `app/(auth)/`: Authentication routes (`/login`, `/register`, `/forgot-password`).
-- `app/(dashboard)/`: Authenticated multi-tenant application shell.
-  - `/dashboard`: Main operational analytics dashboard.
-  - `/products`: Catalog table with status filters and search.
-  - `/products/new`: Premium two-column product builder.
-  - `/products/[id]/edit`: Product editor with live preview.
-  - `/orders`: Order management table with status tabs and batch actions.
-  - `/orders/[id]`: Detailed order view with timeline, line items, and courier booking.
-  - `/inventory`: Warehouse stock overview and adjustment modals.
-  - `/customers`: Customer directory with fraud risk badges and order history.
-  - `/couriers`: Courier configuration and shipment tracking.
-  - `/analytics`: Deep business intelligence and revenue charts.
-  - `/settings`: Store settings, team members, roles, and API integrations.
+Every Redis key follows a strict, collision-proof naming convention:
 
-### 4.2 State Management Strategy
-- **Server State:** Handled by **TanStack React Query v5**. Manages server caching, background refetching, optimistic updates, and query invalidation.
-- **Client UI State:** Handled by **Zustand**. Lightweight stores for sidebar collapse state, command palette visibility, temporary filter selections, and active modals.
-- **Form State:** Handled by **React Hook Form** paired with `@hookform/resolvers/zod` consuming schemas directly from `@shopnix/schemas`.
+| Namespace Pattern | Purpose | TTL / Eviction |
+|---|---|---|
+| `platform:domain:{hostname}` | Verified hostname → `{ tenant_id, slug, db_name, cluster_id, status, routing_mode }` | 300s (invalidated on domain change) |
+| `platform:sso:{code}` | Single-use cross-app workspace switch exchange token | 60s (deleted on first read) |
+| `platform:subscriptions:{tenant_id}` | Active subscription summary & grace-period state | 180s |
+| `tenant:{tenant_id}:entitlements` | Resolved effective entitlements JSON object | 300s (invalidated on plan/add-on/override change) |
+| `tenant:{tenant_id}:store_config` | Public storefront & theme configuration payload | 300s |
+| `tenant:{tenant_id}:products:{hash}` | Cached public catalog listing queries | 120s |
+| `tenant:{tenant_id}:blog:{slug}` | Cached published article payload | 300s |
+| `tenant:{tenant_id}:ratelimit:{ip}:{route}` | Sliding-window API rate-limit bucket | 60s |
+| `lock:provisioning:{tenant_id}` | Distributed Redlock preventing concurrent provisioning runs | 300s |
+| `lock:checkout:{tenant_id}:{idempotency_key}` | Distributed checkout idempotency lock preventing double orders | 900s |
 
-### 4.3 Component File Structure
-Following the user-specified architectural requirement, reusable components are organized into dedicated folders with `index.tsx` entry points and aggregated barrel exports:
-
-```
-apps/web/src/components/
-├── shared/
-│   ├── page-header/index.tsx
-│   ├── stat-card/index.tsx
-│   ├── dashboard-card/index.tsx
-│   ├── status-badge/index.tsx
-│   ├── empty-state/index.tsx
-│   ├── loading-state/index.tsx
-│   ├── error-state/index.tsx
-│   ├── confirm-dialog/index.tsx
-│   ├── form-section/index.tsx
-│   ├── responsive-drawer/index.tsx
-│   └── index.ts               # Barrel export
-├── data-display/
-│   ├── data-table/index.tsx
-│   ├── search-input/index.tsx
-│   ├── filter-dropdown/index.tsx
-│   ├── date-range-picker/index.tsx
-│   ├── pagination/index.tsx
-│   └── index.ts               # Barrel export
-├── media/
-│   ├── image-uploader/index.tsx
-│   └── index.ts               # Barrel export
-└── ui/                        # shadcn/ui primitives
-    └── index.ts               # Barrel export
-```
+### BullMQ Queues
+- `tenant-provisioning`: 23-step idempotent tenant onboarding & DB creation saga (exponential backoff, DLQ).
+- `domain-verification`: Periodic DNS TXT/CNAME verification, registrar registration sync, and SSL status polling.
+- `cache-invalidation`: Purges `tenant:{tenant_id}:*` Redis keys and dispatches HMAC-signed `POST /api/revalidate` webhooks to Repo 3 (`tenant-ecommerce-storefront`) and Repo 4 (`tenant-blog-frontend`).
+- `notifications`: Asynchronous transactional email & in-app alert delivery.
+- `usage-metering`: Periodic reconciliation of product counts, blog post counts, storage bytes, and API call quotas.
+- `tenant-export-and-cleanup`: GDPR data export archives and post-retention tenant DB archival/deprovisioning.
 
 ---
 
-## 5. Courier Integration Adapter Pattern
+## 5. Signed On-Demand ISR Cache Invalidation Bus
 
-To isolate the platform from courier API changes, Shopnix utilizes an extensible **Provider Adapter Pattern**:
-
-```
-                  ┌───────────────────────────────┐
-                  │       ICourierProvider        │
-                  │ (TypeScript Interface Contract)│
-                  └───────────────┬───────────────┘
-                                  │
-         ┌────────────────────────┼────────────────────────┐
-         ▼                        ▼                        ▼
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│ SteadfastAdapter │    │  PathaoAdapter   │    │   RedXAdapter    │
-└──────────────────┘    └──────────────────┘    └──────────────────┘
-         │                        │                        │
-         ▼                        ▼                        ▼
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│   eCourierAdapter│    │  SandboxAdapter  │    │  (Future 3PLs)   │
-└──────────────────┘    └──────────────────┘    └──────────────────┘
-```
-
-The adapter interface guarantees standard methods across all logistics providers:
-- `createConsignment(order: Order, options: ConsignmentOptions): Promise<ConsignmentResult>`
-- `trackShipment(consignmentId: string): Promise<TrackingResult>`
-- `cancelConsignment(consignmentId: string): Promise<CancelResult>`
-- `getDeliveryCharges(params: ChargeEstimationParams): Promise<number>`
-- `syncDeliveryStatus(consignmentId: string): Promise<CourierStatusUpdate>`
-
----
-
-## 6. Security Architecture
-1. **Password Storage:** Salted and hashed using `bcrypt` (12 rounds).
-2. **Token Security:** Access tokens carry limited lifetimes (15 minutes). Refresh tokens are cryptographically random strings stored with TTL in Redis.
-3. **CORS & Headers:** NestJS utilizes `helmet` to establish secure HTTP response headers and limits cross-origin access to authorized domains.
-4. **Input Sanitization:** Parameterized MongoDB queries via Mongoose prevent NoSQL injection. Zod schemas strip unlisted fields (`strip` mode).
-5. **Rate Limiting:** Guarded by `@nestjs/throttler` backed by Redis to prevent brute force attacks on authentication and order endpoints.
+When any merchant mutates a product, inventory count, blog article, theme setting, navigation menu, or custom domain:
+1. The NestJS service commits the write to `tenant_{id}_{slug}`.
+2. It immediately deletes matching `tenant:{tenant_id}:*` keys in Redis.
+3. It enqueues a `cache-invalidation` BullMQ job carrying `{ tenant_id, tags: ['products', 'product:slug-x'], paths: ['/products/slug-x'] }`.
+4. The worker signs the JSON payload with `HMAC-SHA256(REVALIDATION_SECRET)` (`X-Shopnix-Signature`, `X-Shopnix-Timestamp`) and POSTs to Repo 3 and/or Repo 4's `/api/revalidate` route handler, calling Next.js `revalidateTag()` for instant edge freshness.

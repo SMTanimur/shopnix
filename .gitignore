@@ -43,3 +43,11 @@ bun.log
 logs/
 apps/api/logs/
 apps/api/dist/
+
+# 4 Separate Independent Git Repositories (Never committed into Main SaaS Turborepo)
+external-apps/
+external-apps/merchant-ecommerce-admin/
+external-apps/merchant-blog-admin/
+external-apps/tenant-ecommerce-storefront/
+external-apps/tenant-blog-frontend/
+repos/
