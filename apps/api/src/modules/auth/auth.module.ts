@@ -6,7 +6,6 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './jwt.strategy';
 import { UsersModule } from '../users/users.module';
-import { OrganizationsModule } from '../organizations/organizations.module';
 
 @Module({
   imports: [
@@ -14,7 +13,9 @@ import { OrganizationsModule } from '../organizations/organizations.module';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
-        secret: configService.get<string>('jwt.secret') || 'dev-secret-key-shopnix-development-min-32-chars-long',
+        secret:
+          configService.get<string>('jwt.secret') ||
+          'dev-secret-key-shopnix-development-min-32-chars-long',
         signOptions: {
           expiresIn: 900,
         },
@@ -22,7 +23,6 @@ import { OrganizationsModule } from '../organizations/organizations.module';
       inject: [ConfigService],
     }),
     UsersModule,
-    OrganizationsModule,
   ],
   controllers: [AuthController],
   providers: [AuthService, JwtStrategy],

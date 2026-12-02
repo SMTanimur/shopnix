@@ -14,21 +14,21 @@ import {
 } from '@shopnix/schemas';
 import type { AuthenticatedUser } from '@shopnix/types';
 import { UsersService } from '../users/users.service';
-import { OrganizationsService } from '../organizations/organizations.service';
+import { SsoWorkspaceSwitcherService } from '../../infrastructure/sso-switcher/sso-workspace-switcher.service';
 
-@ApiTags('Authentication')
+@ApiTags('Authentication & SSO Switcher')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly usersService: UsersService,
-    private readonly orgsService: OrganizationsService
+    private readonly ssoSwitcher: SsoWorkspaceSwitcherService
   ) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Register a new store owner and organization tenant' })
-  @ApiResponse({ status: 201, description: 'Organization and user created successfully' })
+  @ApiOperation({ summary: 'Register a new platform account and tenant workspace owner' })
+  @ApiResponse({ status: 201, description: 'Account created successfully' })
   async register(@Body(new ZodValidationPipe(registerSchema)) input: RegisterInput) {
     const result = await this.authService.register(input);
     return { success: true, data: result };
@@ -51,15 +51,20 @@ export class AuthController {
     return { success: true, data: tokens };
   }
 
+  @Post('sso/exchange')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Exchange a single-use 60s SSO workspace switch code' })
+  async exchangeSsoCode(@Body() body: { code: string }) {
+    const payload = this.ssoSwitcher.consumeSwitchCode(body.code);
+    return { success: true, data: payload };
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Get current authenticated user profile and store tenant' })
+  @ApiOperation({ summary: 'Get current authenticated user profile' })
   async getMe(@CurrentUser() user: AuthenticatedUser) {
-    const [userDoc, orgDoc] = await Promise.all([
-      this.usersService.findById(user.userId),
-      this.orgsService.findById(user.organizationId),
-    ]);
+    const userDoc = await this.usersService.findById(user.userId);
 
     return {
       success: true,
@@ -71,9 +76,8 @@ export class AuthController {
           email: userDoc?.email,
           phone_number: userDoc?.phone_number,
           role: userDoc?.role,
-          organization_id: String(userDoc?.organization_id),
+          tenant_id: String(userDoc?.organization_id),
         },
-        organization: orgDoc,
       },
     };
   }
