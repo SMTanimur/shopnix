@@ -1,4 +1,4 @@
-import type { Schema } from 'mongoose';
+import type { Schema, SchemaDefinition } from 'mongoose';
 
 const SNAKE_CASE_REGEX = /^_?[a-z][a-z0-9_]*$/;
 
@@ -7,8 +7,8 @@ const SNAKE_CASE_REGEX = /^_?[a-z][a-z0-9_]*$/;
  * timestamps, `deleted_at` soft deletion, and virtual `id` JSON serialization on every
  * Platform and Tenant Mongoose schema.
  */
-export function snakeCaseSchemaPlugin(
-  schema: Schema,
+export function snakeCaseSchemaPlugin<T = unknown>(
+  schema: Schema<T>,
   options: { enforceStrictKeys?: boolean; softDelete?: boolean } = {}
 ): void {
   const { enforceStrictKeys = true, softDelete = true } = options;
@@ -27,9 +27,10 @@ export function snakeCaseSchemaPlugin(
   schema.set('toObject', { virtuals: true });
 
   if (softDelete && !schema.path('deleted_at')) {
-    schema.add({
+    const softDeleteField: SchemaDefinition = {
       deleted_at: { type: Date, default: null, index: true },
-    });
+    };
+    (schema as Schema<Record<string, unknown>>).add(softDeleteField);
   }
 
   if (enforceStrictKeys) {

@@ -4,7 +4,7 @@ import type { Connection, Model, Schema } from 'mongoose';
 import {
   TenantConnectionManager,
   type ClusterPoolConfig,
-} from '../../../../packages/database/src';
+} from '@shopnix/database';
 import { TenantContextService } from '../tenant-context/tenant-context.service';
 
 @Injectable()
@@ -27,7 +27,7 @@ export class TenantDatabaseService implements OnModuleDestroy {
     this.logger.log(`Registered MongoDB tenant shard cluster: ${config.cluster_id}`);
   }
 
-  getModelForCurrentTenant<T>(modelName: string, schema: Schema): Model<T> {
+  getModelForCurrentTenant<T>(modelName: string, schema: Schema<T>): Model<T> {
     const ctx = this.tenantContext.getRequiredContext();
     return this.manager.getTenantModel<T>(
       ctx.cluster_id || 'cluster_default_01',
@@ -41,7 +41,7 @@ export class TenantDatabaseService implements OnModuleDestroy {
     clusterId: string,
     databaseName: string,
     modelName: string,
-    schema: Schema
+    schema: Schema<T>
   ): Model<T> {
     return this.manager.getTenantModel<T>(clusterId, databaseName, modelName, schema);
   }

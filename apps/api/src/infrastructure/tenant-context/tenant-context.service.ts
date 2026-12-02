@@ -2,7 +2,7 @@ import { Injectable, ForbiddenException } from '@nestjs/common';
 import {
   TenantContextStore,
   type ResolvedTenantContext,
-} from '../../../../packages/database/src';
+} from '@shopnix/database';
 
 /**
  * NestJS Singleton Provider wrapping AsyncLocalStorage (CLS).

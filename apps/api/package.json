@@ -23,6 +23,7 @@
     "@nestjs/platform-express": "^11.0.0",
     "@nestjs/swagger": "^11.0.0",
     "@nestjs/throttler": "^6.4.0",
+    "@shopnix/database": "workspace:*",
     "@shopnix/schemas": "workspace:*",
     "@shopnix/types": "workspace:*",
     "@shopnix/utils": "workspace:*",

@@ -83,13 +83,14 @@ export class TenantConnectionManager {
     clusterId: string,
     databaseName: string,
     modelName: string,
-    schema: Schema
+    schema: Schema<T>
   ): Model<T> {
     const tenantDb = this.getTenantConnection(clusterId, databaseName);
-    if (tenantDb.models[modelName]) {
-      return tenantDb.models[modelName] as Model<T>;
+    const existing = tenantDb.models[modelName];
+    if (existing) {
+      return existing as unknown as Model<T>;
     }
-    return tenantDb.model<T>(modelName, schema);
+    return tenantDb.model(modelName, schema) as unknown as Model<T>;
   }
 
   evictTenantHandle(clusterId: string, databaseName: string): boolean {

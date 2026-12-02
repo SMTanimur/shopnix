@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Schema } from 'mongoose';
+import { Schema, type Connection } from 'mongoose';
 import {
   snakeCaseSchemaPlugin,
   buildTenantDatabaseName,
@@ -82,8 +82,8 @@ describe('@shopnix/database — Multi-Tenant Engine & Strict snake_case', () => 
   it('evicts least-recently-used tenant DB handles while preserving cluster pool', () => {
     const manager = new TenantConnectionManager({ max_cached_tenants: 2 });
     const fakeCluster = {
-      useDb: (name: string) => ({ name, models: {} }),
-    } as any;
+      useDb: (name: string) => ({ name, models: {} }) as unknown as Connection,
+    } as unknown as Connection;
 
     manager.registerExistingClusterConnection('cluster_01', fakeCluster);
     manager.getTenantConnection('cluster_01', 'tenant_111111_alpha');
