@@ -12,6 +12,9 @@ import { BillingModule } from './modules/billing/billing.module';
 import { TemplateMarketplaceModule } from './modules/template-marketplace/template-marketplace.module';
 import { CreditsModule } from './modules/credits/credits.module';
 import { VisitorAnalyticsModule } from './modules/visitor-analytics/visitor-analytics.module';
+import { MediaModule } from './modules/media/media.module';
+import { DomainsModule } from './modules/domains/domains.module';
+import { BlogModule } from './modules/blog/blog.module';
 import { AIModule } from './modules/ai/ai.module';
 import { AutomationModule } from './modules/automation/automation.module';
 
@@ -29,6 +32,9 @@ import { AutomationModule } from './modules/automation/automation.module';
     BillingModule,
     TemplateMarketplaceModule,
     VisitorAnalyticsModule,
+    MediaModule,
+    DomainsModule,
+    BlogModule,
     HealthModule,
     AuthModule,
     UsersModule,

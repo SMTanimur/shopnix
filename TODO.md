@@ -61,11 +61,13 @@ This tracker is the single source of truth for progress across all 15 implementa
 - [x] Implement `templates` & `template_versions` registry with Free/Paid/Plan-Exclusive server-side access enforcement (`TemplateMarketplaceService` + `/public/templates` + `/platform/templates`)
 - [ ] Implement JSON-Schema validated tenant `themes` module with non-destructive version upgrades
 
-## Phase 9 — Unified Merchant APIs (Ecommerce + Blog + Media)
+## Phase 9 — Unified Merchant APIs (Ecommerce + Blog + Media + Domains + Visitor Analytics)
 - [ ] Implement Tenant-DB Ecommerce modules (`products`, `product_categories`, `product_variants`, `inventories`, `orders` with Checkout Idempotency, `customers`, `coupons`, `store_settings`)
-- [ ] Implement Tenant-DB Blog & CMS modules (`blog_posts`, `blog_categories`, `blog_tags`, `pages`, `navigations`)
-- [ ] Implement Pluggable `MediaStorageAdapter` (AWS S3, Cloudflare R2, Cloudinary) + Atomic Storage Quota Guard
-- [ ] Implement Signed On-Demand ISR Cache Invalidation Bus (`POST /api/revalidate`)
+- [x] Implement Tenant-DB Editorial Blog & CMS module (`blog_posts` + `@RequireEntitlement('module_blog')` + Signed ISR Revalidation)
+- [x] Implement Pluggable `MediaStorageAdapter` (AWS S3, Cloudflare R2, Cloudinary) + Atomic Storage Quota Guard & Cross-Tenant Key Prefix check
+- [x] Implement 3-Tier `DomainsModule` (Default `*.shopnix.app`, In-Platform Domain Search/Purchase, BYOD TXT/DNS Verification, Primary Canonical Promotion)
+- [x] Implement Signed On-Demand ISR Cache Invalidation Bus (`CacheInvalidationService`)
+- [x] Implement Tenant-Isolated Real-Time Visitor Analytics Engine (`VisitorAnalyticsModule`) & Atomic Prepaid Credits Wallet (`CreditsModule`)
 
 ## Phase 10 — Main SaaS Public Website & Super-Admin Control Plane (`apps/web`)
 - [ ] Build SEO-optimized Public SaaS Website (Landing, Ecommerce/Blog Features, Template Marketplace, Pricing, Onboarding)
