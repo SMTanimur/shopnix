@@ -2,6 +2,7 @@ import { Controller, Get, Post, Param, Body, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { EntitlementsService } from './entitlements.service';
+import { FEATURE_CATALOG } from './feature-catalog';
 import type { PlanEntitlementMatrix } from './schemas/plan.schema';
 import type { EntitlementValue } from './schemas/add-on.schema';
 
@@ -9,6 +10,16 @@ import type { EntitlementValue } from './schemas/add-on.schema';
 @Controller()
 export class EntitlementsController {
   constructor(private readonly entitlementsService: EntitlementsService) {}
+
+  @Get('platform/feature-catalog')
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard)
+  @ApiOperation({
+    summary: 'List all toggleable SaaS module flags & numeric quotas for the Platform Plan Customizer',
+  })
+  getFeatureCatalog() {
+    return { success: true, data: FEATURE_CATALOG };
+  }
 
   @Get('public/plans')
   @ApiOperation({ summary: 'List active dynamic SaaS subscription plans' })

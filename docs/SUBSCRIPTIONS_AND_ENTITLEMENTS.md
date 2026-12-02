@@ -24,11 +24,11 @@ All plans (`free`, `starter`, `basic`, `pro`, `business`, `enterprise`, `custom`
 | `advanced_seo` | Basic | Yes | Yes | Yes | Yes | Yes |
 | `api_access` | No | No | Optional | Yes | Yes | Yes |
 
-### Modular Bundles & Add-Ons (`platform_main.add_ons`)
-Merchants can start with **Ecommerce Only** or **Blog Only** and attach add-ons at any time without migrating tenants:
-- `ecommerce_module_addon` (unlocks Ecommerce Admin + Storefront for Blog-only tenants)
-- `blog_module_addon` (unlocks Blog Admin + Blog Frontend for Ecommerce-only tenants)
-- `extra_storage_10gb`, `extra_custom_domain`, `extra_team_seats_5`, `premium_templates_pass`, `advanced_seo_suite`.
+### Modular Bundles, Granular Feature Catalog & Prepaid Credits Wallet
+Platform Owners can customize any subscription plan dynamically via `GET /api/v1/platform/feature-catalog` (`34` granular module switches + `9` numeric quotas across 10 domains: Overview/POS/Inbox, Sales/Returns/Couriers/Incomplete Orders, Inventory/Barcode/Stock Transfer, Purchases, Online Store/Themes/Flash Sales/Reviews, Editorial Blog CMS, CRM/Campaigns/Meta Ads/Visitor Analytics, AI Assistant/Automations/IVR/Fraud Checker, Finance & Accounting, and Setup/Domains/HR & Payroll).
+- **Prepaid Credits Wallet (`tenant_credit_wallets` + `credit_ledger`):** Metered high-cost features (`ai_assistant`, `ivr_call`, `sms_campaign`, `fraud_check`, `email_campaign`) deduct credits atomically with idempotency keys and return `402 INSUFFICIENT_CREDITS` if the balance is exhausted.
+- **Modular Add-Ons (`platform_main.add_ons`):**
+  - `ecommerce_module_addon`, `blog_module_addon`, `pos_and_inventory_addon`, `accounting_and_hr_addon`, `visitor_analytics_addon`, `ai_and_automations_addon`, `extra_storage_10gb`, `extra_custom_domain`, `extra_team_seats_5`, `premium_templates_pass`.
 
 ---
 
