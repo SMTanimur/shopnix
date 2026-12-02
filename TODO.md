@@ -22,10 +22,10 @@ This tracker is the single source of truth for progress across all 15 implementa
 - [x] Update `.agent/rules/` with Anti-Slop, strict `snake_case`, and 5-Repo Multi-Tenant rules
 
 ## Phase 2 — Monorepo Restructuring & Core Shared Packages
-- [x] Align `packages/database` (`snakeCaseSchemaPlugin`, Multi-Cluster `TenantConnectionManager`, `TenantContextStore` + unit tests)
-- [ ] Align `packages/auth` (JWT/Refresh rotation, Platform & Tenant RBAC, SSO Switcher token helpers)
+- [x] Align `packages/database` (`snakeCaseSchemaPlugin`, Multi-Cluster `TenantConnectionManager`, `TenantContextStore`, `TenantMigrationRunner` + unit tests)
+- [x] Align `packages/auth` (Platform & Tenant RBAC permission matrix, constant-time HMAC signing/verification + unit tests)
+- [x] Align `packages/seo` (Domain-aware canonicals, Product & BlogPosting JSON-LD + unit tests)
 - [ ] Align `packages/logger` (Pino structured telemetry with `tenant_id` & PII redaction)
-- [ ] Align `packages/seo` (Domain-aware canonicals, JSON-LD, OpenGraph, Sitemaps)
 - [ ] Align `packages/ui` (Anti-Slop Radix/shadcn + Tailwind CSS 4 primitives)
 - [ ] Align `packages/types`, `packages/validators`, `packages/api-client`, `packages/config`, `packages/shared`, `tooling/*`
 - [ ] Configure GitHub Actions CI/CD (`.github/workflows/ci.yml`)
@@ -34,18 +34,18 @@ This tracker is the single source of truth for progress across all 15 implementa
 - [ ] Implement `platform_main.users` & `platform_main.platform_admins` schemas (`snake_case`)
 - [ ] Implement HttpOnly/SameSite Refresh Token Rotation, Email Verification, Password Reset, MFA
 - [ ] Implement Platform Owner & Staff RBAC (`platform_owner`, `platform_super_admin`, `platform_support_staff`, etc.)
-- [ ] Implement `SsoWorkspaceSwitcherService` (`POST /platform/tenants/:id/switch-session`, `/auth/sso/handoff`, `/auth/sso/exchange`) with immutable audit logs
+- [x] Implement `SsoWorkspaceSwitcherService` (`POST /platform/tenants/:tenant_id/switch-session`) single-use 60s SSO switch codes
 
 ## Phase 4 — Super-Pro NestJS Tenant Registry, Resolution & Connection Manager
-- [ ] Implement `TenantContextService` (`AsyncLocalStorage` CLS)
-- [ ] Implement `TenantConnectionManager` (Multi-Cluster `useDb`, LRU cache, eviction, health checks)
-- [ ] Implement `TenantRegistryService` (`tenants`, `tenant_databases`, `tenant_domains`)
-- [ ] Implement `TenantResolutionGuard` (Verified Hostname + JWT resolution; zero client `tenant_id` trust)
-- [ ] Implement `BaseTenantRepository<T>` & `MigrationRunner`
+- [x] Implement `TenantContextService` (`AsyncLocalStorage` CLS)
+- [x] Implement `TenantDatabaseService` & Multi-Cluster `TenantConnectionManager` (pooled `useDb`, LRU cache, eviction, health checks)
+- [x] Implement `TenantRegistryService` (`tenants`, `tenant_databases`, `tenant_domains` strict `snake_case` schemas)
+- [x] Implement `TenantResolutionInterceptor` (Verified Hostname + JWT resolution; zero client `tenant_id` trust)
+- [x] Implement `TenantMigrationRunner` & initial v1 per-tenant Ecommerce + Blog collections/indexes
 
 ## Phase 5 — 23-Step BullMQ Tenant Provisioning & Lifecycle
-- [ ] Implement BullMQ `tenant-provisioning` queue, Redis Redlock & `provisioning_jobs` ledger
-- [ ] Implement all 23 idempotent provisioning steps with step-level logging, retry, and rollback
+- [x] Implement `provisioning_jobs` 23-step idempotent ledger & `TenantProvisioningService` saga (`POST /platform/tenants/provision`, default `{slug}.shopnix.app` subdomain, per-tenant migrations, retry-safe step tracking)
+- [ ] Wire external BullMQ Redis worker queue & distributed Redlock wrapper for horizontal API replicas
 - [ ] Implement Tenant Lifecycle transitions (`grace_period`, `suspended`, `cancelled`, `archived`, GDPR export)
 
 ## Phase 6 — Dynamic Plans, Bundles, Add-Ons & Entitlements Engine

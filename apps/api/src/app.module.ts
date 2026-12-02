@@ -18,6 +18,7 @@ import { StoresModule } from './modules/stores/stores.module';
 import { InboxModule } from './modules/inbox/inbox.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { MultiTenantCoreModule } from './modules/tenant-provisioning/multi-tenant-core.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AdminModule } from './modules/admin/admin.module';
     }),
     LoggerModule,
     DatabaseModule,
+    MultiTenantCoreModule,
     HealthModule,
     AuthModule,
     UsersModule,

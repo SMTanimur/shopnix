@@ -117,6 +117,14 @@
         "typescript": "^5.8.2",
       },
     },
+    "packages/auth": {
+      "name": "@shopnix/auth",
+      "version": "1.0.0",
+      "devDependencies": {
+        "@types/node": "^22.13.0",
+        "typescript": "^5.8.2",
+      },
+    },
     "packages/config": {
       "name": "@shopnix/config",
       "version": "1.0.0",
@@ -144,6 +152,14 @@
         "zod": "^3.24.2",
       },
       "devDependencies": {
+        "typescript": "^5.8.2",
+      },
+    },
+    "packages/seo": {
+      "name": "@shopnix/seo",
+      "version": "1.0.0",
+      "devDependencies": {
+        "@types/node": "^22.13.0",
         "typescript": "^5.8.2",
       },
     },
@@ -565,6 +581,8 @@
 
     "@shopnix/api-client": ["@shopnix/api-client@workspace:packages/api-client"],
 
+    "@shopnix/auth": ["@shopnix/auth@workspace:packages/auth"],
+
     "@shopnix/config": ["@shopnix/config@workspace:packages/config"],
 
     "@shopnix/database": ["@shopnix/database@workspace:packages/database"],
@@ -572,6 +590,8 @@
     "@shopnix/eslint-config": ["@shopnix/eslint-config@workspace:packages/eslint-config"],
 
     "@shopnix/schemas": ["@shopnix/schemas@workspace:packages/schemas"],
+
+    "@shopnix/seo": ["@shopnix/seo@workspace:packages/seo"],
 
     "@shopnix/types": ["@shopnix/types@workspace:packages/types"],
 
