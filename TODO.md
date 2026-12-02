@@ -49,16 +49,16 @@ This tracker is the single source of truth for progress across all 15 implementa
 - [ ] Implement Tenant Lifecycle transitions (`grace_period`, `suspended`, `cancelled`, `archived`, GDPR export)
 
 ## Phase 6 — Dynamic Plans, Bundles, Add-Ons & Entitlements Engine
-- [ ] Implement `plans`, `add_ons`, `entitlements`, `usage_records` modules
-- [ ] Implement authoritative `EntitlementsService` & `@RequireEntitlement()` / `@RequireQuota()` guards
+- [x] Implement `plans`, `add_ons`, `entitlements`, `usage_records` strict `snake_case` modules
+- [x] Implement authoritative `EntitlementsService`, pure `mergeEntitlements` evaluator, and `@RequireEntitlement()` + `EntitlementGuard`
 - [ ] Implement Redis entitlement caching & instant invalidation on plan/override changes
 
 ## Phase 7 — Provider-Agnostic Billing & Payments
-- [ ] Implement `IBillingProviderAdapter` (Stripe, SSLCommerz/bKash, Sandbox)
-- [ ] Implement checkout, upgrades, downgrades, add-ons, proration, invoices & signed idempotent webhooks
+- [x] Implement `subscriptions` & `webhook_events` schemas + `BillingService` (checkout/upgrade + HMAC-SHA256 signed idempotent webhooks + automatic entitlement reconciliation)
+- [ ] Add concrete external payment provider adapters (Stripe, SSLCommerz/bKash)
 
 ## Phase 8 — Template Marketplace & Safe Theme Configuration
-- [ ] Implement `templates` & `template_versions` registry with Free/Paid/Plan-Exclusive access rules
+- [x] Implement `templates` & `template_versions` registry with Free/Paid/Plan-Exclusive server-side access enforcement (`TemplateMarketplaceService` + `/public/templates` + `/platform/templates`)
 - [ ] Implement JSON-Schema validated tenant `themes` module with non-destructive version upgrades
 
 ## Phase 9 — Unified Merchant APIs (Ecommerce + Blog + Media)

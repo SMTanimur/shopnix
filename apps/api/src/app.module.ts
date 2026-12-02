@@ -19,6 +19,9 @@ import { InboxModule } from './modules/inbox/inbox.module';
 import { AutomationModule } from './modules/automation/automation.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { MultiTenantCoreModule } from './modules/tenant-provisioning/multi-tenant-core.module';
+import { EntitlementsModule } from './modules/entitlements/entitlements.module';
+import { BillingModule } from './modules/billing/billing.module';
+import { TemplateMarketplaceModule } from './modules/template-marketplace/template-marketplace.module';
 
 @Module({
   imports: [
@@ -29,6 +32,9 @@ import { MultiTenantCoreModule } from './modules/tenant-provisioning/multi-tenan
     LoggerModule,
     DatabaseModule,
     MultiTenantCoreModule,
+    EntitlementsModule,
+    BillingModule,
+    TemplateMarketplaceModule,
     HealthModule,
     AuthModule,
     UsersModule,
