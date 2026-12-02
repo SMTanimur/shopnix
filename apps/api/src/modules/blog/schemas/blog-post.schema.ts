@@ -33,7 +33,7 @@ export const BlogPostSchema = new Schema<BlogPostRecord>(
     title: { type: String, required: true, trim: true },
     slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
     excerpt: { type: String, default: '' },
-    content_blocks: { type: [Schema.Types.Mixed], default: [] },
+    content_blocks: { type: [Object], default: [] },
     status: {
       type: String,
       required: true,
